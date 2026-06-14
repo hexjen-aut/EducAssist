@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduAssist — Assistant Scolaire IA</title>
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --surface: #161616;
+    --card: #1e1e1e;
+    --border: #2a2a2a;
+    --accent: #f05a00;
+    --accent-dim: rgba(240,90,0,0.12);
+    --text: #f0f0f0;
+    --muted: #888;
+    --green: #22c55e;
+    --blue: #3b82f6;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; min-height:100vh; }
+
+  /* HEADER */
+  header {
+    border-bottom:1px solid var(--border);
+    padding:18px 32px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .logo { display:flex; align-items:center; gap:10px; }
+  .logo-mark {
+    width:36px; height:36px; background:var(--accent); border-radius:8px;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:16px; color:#fff;
+  }
+  .logo-text { font-size:18px; font-weight:700; }
+  .logo-text span { color:var(--accent); }
+  .badge { font-size:11px; background:var(--accent-dim); color:var(--accent); border:1px solid var(--accent); border-radius:20px; padding:3px 10px; }
+
+  /* LAYOUT */
+  .container { max-width:900px; margin:0 auto; padding:40px 24px; }
+
+  /* TABS */
+  .tabs { display:flex; gap:4px; margin-bottom:32px; background:var(--surface); border-radius:10px; padding:4px; border:1px solid var(--border); }
+  .tab {
+    flex:1; padding:10px; text-align:center; cursor:pointer; border-radius:7px;
+    font-size:13px; font-weight:500; color:var(--muted); transition:all .2s;
+    border:none; background:transparent;
+  }
+  .tab.active { background:var(--card); color:var(--text); box-shadow:0 1px 4px rgba(0,0,0,.4); }
+  .tab-panel { display:none; }
+  .tab-panel.active { display:block; }
+
+  /* UPLOAD ZONE */
+  .upload-zone {
+    border:2px dashed var(--border); border-radius:12px; padding:40px;
+    text-align:center; cursor:pointer; transition:all .2s; position:relative;
+    background:var(--surface);
+  }
+  .upload-zone:hover, .upload-zone.drag { border-color:var(--accent); background:var(--accent-dim); }
+  .upload-zone input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+  .upload-icon { font-size:40px; margin-bottom:12px; }
+  .upload-title { font-size:16px; font-weight:600; margin-bottom:6px; }
+  .upload-sub { font-size:13px; color:var(--muted); }
+
+  /* FILE PREVIEW */
+  .file-preview {
+    display:none; margin-top:16px; background:var(--card); border-radius:10px;
+    padding:16px; border:1px solid var(--border); align-items:center; gap:12px;
+  }
+  .file-preview.show { display:flex; }
+  .file-icon { font-size:28px; }
+  .file-info { flex:1; }
+  .file-name { font-weight:600; font-size:14px; }
+  .file-size { font-size:12px; color:var(--muted); margin-top:2px; }
+  .btn-remove { background:none; border:none; color:var(--muted); cursor:pointer; font-size:18px; padding:4px; }
+  .btn-remove:hover { color:#ef4444; }
+
+  /* CONTEXT INPUTS */
+  .context-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:20px; }
+  .input-group { display:flex; flex-direction:column; gap:6px; }
+  .input-group label { font-size:12px; color:var(--muted); font-weight:500; text-transform:uppercase; letter-spacing:.05em; }
+  .input-group input, .input-group select {
+    background:var(--card); border:1px solid var(--border); border-radius:8px;
+    padding:10px 12px; color:var(--text); font-size:14px; outline:none;
+    transition:border-color .2s;
+  }
+  .input-group input:focus, .input-group select:focus { border-color:var(--accent); }
+  .input-group select option { background:var(--card); }
+
+  /* ANALYZE BUTTON */
+  .btn-analyze {
+    width:100%; margin-top:20px; padding:14px; background:var(--accent);
+    border:none; border-radius:10px; color:#fff; font-size:15px; font-weight:700;
+    cursor:pointer; transition:opacity .2s; display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .btn-analyze:hover { opacity:.9; }
+  .btn-analyze:disabled { opacity:.4; cursor:not-allowed; }
+
+  /* RESULT */
+  .result-box {
+    display:none; margin-top:24px; background:var(--card); border-radius:12px;
+    border:1px solid var(--border); overflow:hidden;
+  }
+  .result-box.show { display:block; }
+  .result-header {
+    padding:16px 20px; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; gap:10px; background:var(--surface);
+  }
+  .result-tag { font-size:11px; background:var(--accent-dim); color:var(--accent); border-radius:20px; padding:3px 10px; font-weight:600; }
+  .result-body { padding:20px; }
+  .result-body h3 { font-size:15px; font-weight:700; margin-bottom:12px; color:var(--accent); }
+  .result-body p { font-size:14px; line-height:1.7; color:#ccc; margin-bottom:12px; }
+  .step-list { list-style:none; display:flex; flex-direction:column; gap:10px; }
+  .step-item {
+    display:flex; gap:12px; align-items:flex-start;
+    background:var(--surface); border-radius:8px; padding:12px;
+    border:1px solid var(--border);
+  }
+  .step-num {
+    width:24px; height:24px; background:var(--accent); border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:11px; font-weight:800; color:#fff; flex-shrink:0; margin-top:1px;
+  }
+  .step-text { font-size:13px; line-height:1.6; color:#ddd; }
+  .step-text strong { color:var(--text); }
+
+  /* LOADING */
+  .loading { display:none; margin-top:24px; text-align:center; padding:32px; }
+  .loading.show { display:block; }
+  .spinner {
+    width:40px; height:40px; border:3px solid var(--border);
+    border-top-color:var(--accent); border-radius:50%;
+    animation:spin .8s linear infinite; margin:0 auto 16px;
+  }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .loading-text { color:var(--muted); font-size:14px; }
+
+  /* HISTORY */
+  .history-empty { text-align:center; padding:60px 20px; color:var(--muted); }
+  .history-empty .big { font-size:48px; margin-bottom:12px; }
+  .history-list { display:flex; flex-direction:column; gap:10px; }
+  .history-item {
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:16px; display:flex; align-items:center; gap:14px; cursor:pointer;
+    transition:border-color .2s;
+  }
+  .history-item:hover { border-color:var(--accent); }
+  .history-icon { font-size:24px; }
+  .history-info { flex:1; }
+  .history-name { font-weight:600; font-size:14px; }
+  .history-meta { font-size:12px; color:var(--muted); margin-top:3px; }
+  .history-status { font-size:11px; border-radius:20px; padding:3px 10px; font-weight:600; }
+  .status-done { background:rgba(34,197,94,.15); color:var(--green); }
+  .status-partial { background:rgba(59,130,246,.15); color:var(--blue); }
+
+  /* GUIDE TAB */
+  .guide-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .guide-card {
+    background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px;
+    transition:border-color .2s;
+  }
+  .guide-card:hover { border-color:var(--accent); }
+  .guide-card h3 { font-size:14px; font-weight:700; margin-bottom:8px; }
+  .guide-card p { font-size:13px; color:var(--muted); line-height:1.6; }
+  .guide-badge { display:inline-block; margin-bottom:10px; font-size:11px; background:var(--accent-dim); color:var(--accent); border-radius:20px; padding:2px 8px; }
+
+  /* ALERT */
+  .alert { border-radius:10px; padding:14px 16px; font-size:13px; line-height:1.6; margin-top:16px; }
+  .alert-warn { background:rgba(234,179,8,.1); border:1px solid rgba(234,179,8,.3); color:#fbbf24; }
+  .alert-info { background:rgba(59,130,246,.1); border:1px solid rgba(59,130,246,.3); color:#93c5fd; }
+
+  /* FOOTER */
+  footer { border-top:1px solid var(--border); padding:20px 32px; display:flex; justify-content:space-between; align-items:center; margin-top:60px; }
+  .footer-brand { font-size:12px; color:var(--muted); }
+  .footer-brand span { color:var(--accent); font-weight:700; }
+
+  @media(max-width:600px) {
+    .context-grid { grid-template-columns:1fr; }
+    .guide-grid { grid-template-columns:1fr; }
+    header { padding:14px 16px; }
+    .container { padding:24px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">E</div>
+    <div class="logo-text">Edu<span>Assist</span></div>
+  </div>
+  <span class="badge">Bêta — École Champ des Colombes</span>
+</header>
+
+<div class="container">
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('analyser')">Analyser un document</button>
+    <button class="tab" onclick="switchTab('historique')">Historique</button>
+    <button class="tab" onclick="switchTab('guide')">Guide rapide</button>
+  </div>
+
+  <!-- TAB : ANALYSER -->
+  <div id="tab-analyser" class="tab-panel active">
+
+    <div class="upload-zone" id="dropzone">
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.pdf,.doc,.docx" onchange="handleFile(event)">
+      <div class="upload-icon">📂</div>
+      <div class="upload-title">Déposez votre document ici</div>
+      <div class="upload-sub">Fichiers acceptés : Excel (.xlsx), PDF, Word — max 10 Mo</div>
+    </div>
+
+    <div class="file-preview" id="filePreview">
+      <div class="file-icon" id="previewIcon">📄</div>
+      <div class="file-info">
+        <div class="file-name" id="previewName">—</div>
+        <div class="file-size" id="previewSize">—</div>
+      </div>
+      <button class="btn-remove" onclick="removeFile()" title="Supprimer">✕</button>
+    </div>
+
+    <div class="context-grid">
+      <div class="input-group">
+        <label>Nom de l'école</label>
+        <input type="text" id="schoolName" value="Champ des Colombes" placeholder="Nom de votre école">
+      </div>
+      <div class="input-group">
+        <label>Type de document</label>
+        <select id="docType">
+          <option value="auto">Détection automatique</option>
+          <option value="rapport_fin_annee">Rapport de fin d'année</option>
+          <option value="sige">SIGE Primaire</option>
+          <option value="matrice_eleves">Matrice identification élèves</option>
+          <option value="releve_notes">Relevé de notes EPS/CEP</option>
+          <option value="autre">Autre document</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <label>Année scolaire</label>
+        <input type="text" id="schoolYear" value="2025-2026" placeholder="2025-2026">
+      </div>
+      <div class="input-group">
+        <label>Directrice</label>
+        <input type="text" id="directorName" value="BANDOMA Yvette Annita" placeholder="Nom et prénom">
+      </div>
+    </div>
+
+    <div class="alert alert-info">
+      Décrivez brièvement ce que vous ne comprenez pas ou ce qui vous bloque dans ce document (optionnel).
+    </div>
+
+    <div class="input-group" style="margin-top:12px;">
+      <label>Votre question ou blocage</label>
+      <input type="text" id="userQuestion" placeholder="Ex: Je ne sais pas quoi mettre dans la colonne effectifs orientés...">
+    </div>
+
+    <button class="btn-analyze" id="btnAnalyze" onclick="analyzeDocument()">
+      Analyser et guider
+    </button>
+
+    <div class="loading" id="loadingBox">
+      <div class="spinner"></div>
+      <div class="loading-text">L'IA analyse votre document...<br>Cela peut prendre quelques secondes.</div>
+    </div>
+
+    <div class="result-box" id="resultBox">
+      <div class="result-header">
+        <span style="font-weight:700;font-size:15px;">Analyse complète</span>
+        <span class="result-tag" id="resultDocType">—</span>
+      </div>
+      <div class="result-body" id="resultBody">—</div>
+    </div>
+
+  </div>
+
+  <!-- TAB : HISTORIQUE -->
+  <div id="tab-historique" class="tab-panel">
+    <div id="historyContainer"></div>
+  </div>
+
+  <!-- TAB : GUIDE -->
+  <div id="tab-guide" class="tab-panel">
+    <div style="margin-bottom:24px;">
+      <h2 style="font-size:18px;font-weight:700;margin-bottom:8px;">Documents fréquents — Comment les remplir</h2>
+      <p style="color:var(--muted);font-size:14px;">Guides rapides basés sur les documents reçus du Ministère de l'Éducation Nationale du Gabon.</p>
+    </div>
+    <div class="guide-grid">
+      <div class="guide-card">
+        <span class="guide-badge">Excel</span>
+        <h3>Rapport de fin d'année</h3>
+        <p>Remplissez feuille par feuille. Commencez par "RECAP PERSO ADM ECOLES", puis les effectifs, puis les résultats. Les totaux se calculent automatiquement.</p>
+      </div>
+      <div class="guide-card">
+        <span class="guide-badge">Excel</span>
+        <h3>SIGE Primaire</h3>
+        <p>Questionnaire santé/comportements. Saisissez uniquement 1 (OUI) ou 2 (NON) dans les cellules colorées. Ne touchez pas les cellules grisées.</p>
+      </div>
+      <div class="guide-card">
+        <span class="guide-badge">Excel</span>
+        <h3>Matrice identification élèves</h3>
+        <p>14 colonnes à remplir par élève. Utilisez l'acte de naissance pour les dates et lieux. Le contact de l'établissement est le même pour tous les élèves.</p>
+      </div>
+      <div class="guide-card">
+        <span class="guide-badge">PDF / Papier</span>
+        <h3>Relevé notes EPS/CEP</h3>
+        <p>Remplissez le nom de l'école et le centre de composition. Listez les candidats dans l'ordre. Les colonnes Note EPS, Objet d'art et Moyenne sont laissées aux examinateurs.</p>
+      </div>
+    </div>
+    <div class="alert alert-warn" style="margin-top:24px;">
+      En cas de doute sur une cellule ou une rubrique, utilisez l'onglet "Analyser un document" — l'IA vous guidera pas à pas.
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <div class="footer-brand">Un produit <span>Hexjen Conceptions</span> — Version bêta</div>
+  <div style="font-size:12px;color:var(--muted);">© 2026</div>
+</footer>
+
+<script>
+// ─── STATE ────────────────────────────────────────────────
+let currentFile = null;
+let fileContent = '';
+let history = JSON.parse(localStorage.getItem('eduassist_history') || '[]');
+
+// ─── TABS ─────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const names = ['analyser','historique','guide'];
+    t.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'historique') renderHistory();
+}
+
+// ─── FILE HANDLING ────────────────────────────────────────
+function handleFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  setFile(file);
+}
+
+function setFile(file) {
+  currentFile = file;
+  const icons = { xlsx:'📊', xls:'📊', pdf:'📄', doc:'📝', docx:'📝' };
+  const ext = file.name.split('.').pop().toLowerCase();
+  document.getElementById('previewIcon').textContent = icons[ext] || '📄';
+  document.getElementById('previewName').textContent = file.name;
+  document.getElementById('previewSize').textContent = (file.size / 1024).toFixed(1) + ' Ko';
+  document.getElementById('filePreview').classList.add('show');
+
+  // Read content
+  const reader = new FileReader();
+  reader.onload = e => { fileContent = e.target.result; };
+  if (ext === 'pdf') {
+    reader.readAsDataURL(file);
+  } else {
+    reader.readAsText(file, 'utf-8');
+  }
+}
+
+function removeFile() {
+  currentFile = null; fileContent = '';
+  document.getElementById('filePreview').classList.remove('show');
+  document.getElementById('fileInput').value = '';
+  document.getElementById('resultBox').classList.remove('show');
+}
+
+// Drag & drop
+const dz = document.getElementById('dropzone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('drag');
+  const f = e.dataTransfer.files[0];
+  if (f) setFile(f);
+});
+
+// ─── ANALYZE ──────────────────────────────────────────────
+async function analyzeDocument() {
+  if (!currentFile) { alert('Veuillez d\'abord charger un document.'); return; }
+
+  const schoolName = document.getElementById('schoolName').value || 'Champ des Colombes';
+  const docType    = document.getElementById('docType').value;
+  const schoolYear = document.getElementById('schoolYear').value;
+  const director   = document.getElementById('directorName').value;
+  const question   = document.getElementById('userQuestion').value;
+  const fileName   = currentFile.name;
+  const ext        = fileName.split('.').pop().toLowerCase();
+
+  document.getElementById('loadingBox').classList.add('show');
+  document.getElementById('resultBox').classList.remove('show');
+  document.getElementById('btnAnalyze').disabled = true;
+
+  const docTypeLabels = {
+    auto: 'détection automatique',
+    rapport_fin_annee: 'Rapport de fin d\'année',
+    sige: 'SIGE Primaire',
+    matrice_eleves: 'Matrice identification élèves',
+    releve_notes: 'Relevé de notes EPS/CEP',
+    autre: 'Document administratif'
+  };
+
+  const prompt = `Tu es un assistant expert en administration scolaire au Gabon, spécialisé dans les documents du Ministère de l'Éducation Nationale.
+
+Contexte :
+- École : ${schoolName}
+- Directrice : ${director}
+- Année scolaire : ${schoolYear}
+- Fichier reçu : ${fileName} (type : ${ext})
+- Type déclaré : ${docTypeLabels[docType]}
+- Question de la directrice : "${question || 'Aucune question spécifique — analyser et guider'}"
+
+Voici les types de documents fréquents que reçoit cette école :
+1. Rapport de fin d'année (12 feuilles Excel : personnel, effectifs, résultats CEP, orientation 6ème...)
+2. SIGE Primaire (questionnaire OUI/NON sur comportements, santé, communication)
+3. Matrice identification 5ème année (liste élèves : noms, prénoms, date naissance, lieu, sexe, nationalité, résidence, classe, contact école, province, circonscription, contact parent, email parent)
+4. Relevé de notes EPS/Orales/CEP (tableau: nom école, centre composition, liste candidats, colonnes Note EPS, Note Objet d'art, Moyenne sur 10 — ces 3 dernières colonnes sont réservées aux examinateurs et NE DOIVENT PAS être remplies par la directrice)
+
+Ta mission :
+1. Identifier précisément le type de document
+2. Expliquer en langage simple ce que ce document demande
+3. Donner les étapes précises pour le remplir correctement (entre 4 et 8 étapes concrètes)
+4. Mentionner les erreurs à éviter absolument
+5. Répondre à la question spécifique si elle existe
+
+IMPORTANT : Réponds en JSON strict avec cette structure exacte :
+{
+  "type_doc": "Nom du document identifié",
+  "resume": "Ce que ce document demande en 2 phrases simples",
+  "etapes": [
+    { "titre": "Titre de l'étape", "detail": "Explication concrète" }
+  ],
+  "erreurs": ["Erreur 1 à éviter", "Erreur 2 à éviter"],
+  "reponse_question": "Réponse directe à la question si posée, sinon null"
+}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const data = await res.json();
+    const raw = data.content?.[0]?.text || '';
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+    renderResult(parsed, fileName);
+
+    // Save to history
+    const entry = {
+      id: Date.now(),
+      fileName,
+      typeDoc: parsed.type_doc,
+      date: new Date().toLocaleDateString('fr-FR'),
+      result: parsed
+    };
+    history.unshift(entry);
+    if (history.length > 20) history.pop();
+    localStorage.setItem('eduassist_history', JSON.stringify(history));
+
+  } catch(err) {
+    document.getElementById('resultBody').innerHTML = `
+      <p style="color:#ef4444;">Une erreur est survenue. Vérifiez votre connexion et réessayez.</p>
+      <p style="color:var(--muted);font-size:12px;margin-top:8px;">${err.message}</p>`;
+    document.getElementById('resultBox').classList.add('show');
+  }
+
+  document.getElementById('loadingBox').classList.remove('show');
+  document.getElementById('btnAnalyze').disabled = false;
+}
+
+// ─── RENDER RESULT ────────────────────────────────────────
+function renderResult(data, fileName) {
+  document.getElementById('resultDocType').textContent = data.type_doc || '—';
+
+  let html = `<h3>Ce que ce document demande</h3><p>${data.resume}</p>`;
+
+  if (data.reponse_question) {
+    html += `<div class="alert alert-info" style="margin-bottom:16px;">
+      <strong>Réponse à votre question :</strong><br>${data.reponse_question}
+    </div>`;
+  }
+
+  html += `<h3>Étapes pour remplir ce document</h3><ul class="step-list">`;
+  (data.etapes || []).forEach((e, i) => {
+    html += `<li class="step-item">
+      <div class="step-num">${i+1}</div>
+      <div class="step-text"><strong>${e.titre}</strong><br>${e.detail}</div>
+    </li>`;
+  });
+  html += `</ul>`;
+
+  if (data.erreurs && data.erreurs.length) {
+    html += `<div class="alert alert-warn" style="margin-top:16px;">
+      <strong>Erreurs à éviter :</strong><br>`;
+    data.erreurs.forEach(e => { html += `• ${e}<br>`; });
+    html += `</div>`;
+  }
+
+  document.getElementById('resultBody').innerHTML = html;
+  document.getElementById('resultBox').classList.add('show');
+}
+
+// ─── HISTORY ──────────────────────────────────────────────
+function renderHistory() {
+  const c = document.getElementById('historyContainer');
+  if (!history.length) {
+    c.innerHTML = `<div class="history-empty">
+      <div class="big">📂</div>
+      <p>Aucun document analysé pour l'instant.</p>
+    </div>`;
+    return;
+  }
+  c.innerHTML = `<div class="history-list">` + history.map(h => `
+    <div class="history-item" onclick="showHistory(${h.id})">
+      <div class="history-icon">📄</div>
+      <div class="history-info">
+        <div class="history-name">${h.fileName}</div>
+        <div class="history-meta">${h.typeDoc} — ${h.date}</div>
+      </div>
+      <span class="history-status status-done">Analysé</span>
+    </div>`).join('') + `</div>`;
+}
+
+function showHistory(id) {
+  const entry = history.find(h => h.id === id);
+  if (!entry) return;
+  switchTab('analyser');
+  renderResult(entry.result, entry.fileName);
+  document.getElementById('resultDocType').textContent = entry.typeDoc;
+}
+
+// ─── INIT ─────────────────────────────────────────────────
+renderHistory();
+</script>
+</body>
+</html>
